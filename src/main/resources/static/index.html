@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UW Campus Navigator</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: #f1f3f4;
+    }
+
+    /* ── Sidebar ───────────────────────────────────────────────── */
+    #sidebar {
+      width: 380px;
+      min-width: 380px;
+      background: white;
+      box-shadow: 2px 0 12px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-header {
+      background: #4b2e83;
+      color: white;
+      padding: 18px 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sidebar-header .logo {
+      font-size: 26px;
+    }
+
+    .sidebar-header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .sidebar-header p {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 1px;
+    }
+
+    /* ── Route Form ────────────────────────────────────────────── */
+    .route-form {
+      padding: 16px;
+      border-bottom: 1px solid #e8eaed;
+    }
+
+    .input-group {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: #f8f9fa;
+      border: 1.5px solid #e8eaed;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      transition: border-color 0.2s;
+    }
+
+    .input-group:focus-within {
+      border-color: #4b2e83;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(75,46,131,0.1);
+    }
+
+    .input-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin: 0 12px;
+      flex-shrink: 0;
+    }
+
+    .dot-from { background: #4b2e83; }
+    .dot-to   { background: #e53935; }
+
+    .route-form select {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px 12px 12px 0;
+      font-size: 14px;
+      color: #202124;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .swap-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid #e8eaed;
+      background: white;
+      cursor: pointer;
+      margin: 4px auto;
+      color: #5f6368;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+
+    .swap-btn:hover {
+      background: #f8f9fa;
+      border-color: #4b2e83;
+      color: #4b2e83;
+    }
+
+    /* ── Mode Selector ─────────────────────────────────────────── */
+    .mode-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 12px 0 8px;
+    }
+
+    .mode-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      padding: 8px 4px;
+      border: 1.5px solid #e8eaed;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      color: #5f6368;
+      text-align: center;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .mode-btn .mode-icon { font-size: 16px; }
+
+    .mode-btn:hover {
+      border-color: #4b2e83;
+      color: #4b2e83;
+      background: #f3f0f9;
+    }
+
+    .mode-btn.active {
+      border-color: #4b2e83;
+      background: #4b2e83;
+      color: white;
+    }
+
+    .route-btn {
+      width: 100%;
+      padding: 12px;
+      background: #4b2e83;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .route-btn:hover   { background: #3a2266; }
+    .route-btn:active  { background: #2d1a52; }
+    .route-btn.loading { opacity: 0.7; cursor: not-allowed; }
+
+    /* ── Route Results ─────────────────────────────────────────── */
+    #route-results {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .results-header {
+      padding: 14px 16px 0;
+      border-bottom: 1px solid #e8eaed;
+      padding-bottom: 14px;
+    }
+
+    .results-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #202124;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #202124;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 3px;
+    }
+
+    .stat-card.highlight {
+      background: #f3f0f9;
+      border: 1px solid #d1c4e9;
+    }
+
+    .stat-card.highlight .stat-value { color: #4b2e83; }
+
+    /* Score bars */
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: #5f6368;
+      width: 80px;
+      flex-shrink: 0;
+    }
+
+    .score-bar-bg {
+      flex: 1;
+      height: 6px;
+      background: #e8eaed;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    .score-value {
+      font-size: 12px;
+      font-weight: 600;
+      width: 36px;
+      text-align: right;
+    }
+
+    /* ── Steps ─────────────────────────────────────────────────── */
+    .steps-section {
+      padding: 14px 16px;
+    }
+
+    .steps-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    .step-item:hover { background: #f8f9fa; }
+
+    .step-item.active { background: #f3f0f9; }
+
+    .step-line-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4b2e83;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1.5px #4b2e83;
+      flex-shrink: 0;
+    }
+
+    .step-dot.start { background: #4b2e83; box-shadow: 0 0 0 1.5px #4b2e83; }
+    .step-dot.end   { background: #e53935; box-shadow: 0 0 0 1.5px #e53935; }
+    .step-dot.mid   { background: white;   box-shadow: 0 0 0 1.5px #9e9e9e; width: 10px; height: 10px; }
+
+    .step-connector {
+      width: 2px;
+      flex: 1;
+      min-height: 20px;
+      background: #e8eaed;
+      margin: 2px 0;
+    }
+
+    .step-info { flex: 1; padding-bottom: 4px; }
+
+    .step-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #202124;
+      line-height: 1.3;
+    }
+
+    .step-dist {
+      font-size: 12px;
+      color: #5f6368;
+      margin-top: 2px;
+    }
+
+    /* ── Error ─────────────────────────────────────────────────── */
+    #error-msg {
+      display: none;
+      margin: 12px 16px;
+      padding: 12px;
+      background: #fce8e6;
+      border-radius: 8px;
+      color: #c5221f;
+      font-size: 13px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Map ───────────────────────────────────────────────────── */
+    #map {
+      flex: 1;
+      z-index: 0;
+    }
+
+    /* Custom Leaflet marker styles */
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+
+    .popup-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: #202124;
+    }
+
+    .popup-type {
+      font-size: 12px;
+      color: #5f6368;
+      margin-top: 2px;
+    }
+
+    .popup-accessible {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #1e8e3e;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">🐾</div>
+    <div>
+      <h1>UW Campus Navigator</h1>
+      <p>Multi-factor route optimization</p>
+    </div>
+  </div>
+
+  <div class="route-form">
+    <!-- From -->
+    <div class="input-group">
+      <div class="input-dot dot-from"></div>
+      <select id="from-select">
+        <option value="">From — select a building</option>
+      </select>
+    </div>
+
+    <!-- Swap -->
+    <button class="swap-btn" onclick="swapLocations()" title="Swap">⇅</button>
+
+    <!-- To -->
+    <div class="input-group">
+      <div class="input-dot dot-to"></div>
+      <select id="to-select">
+        <option value="">To — select a building</option>
+      </select>
+    </div>
+
+    <!-- Mode -->
+    <div class="mode-label">Optimize for</div>
+    <div class="mode-buttons">
+      <button class="mode-btn active" data-mode="balanced" onclick="setMode(this)">
+        <span class="mode-icon">⚖️</span>Balanced
+      </button>
+      <button class="mode-btn" data-mode="safe" onclick="setMode(this)">
+        <span class="mode-icon">🛡️</span>Safest
+      </button>
+      <button class="mode-btn" data-mode="accessible" onclick="setMode(this)">
+        <span class="mode-icon">♿</span>Access
+      </button>
+      <button class="mode-btn" data-mode="distance" onclick="setMode(this)">
+        <span class="mode-icon">⚡</span>Shortest
+      </button>
+    </div>
+
+    <button class="route-btn" id="route-btn" onclick="getRoute()">
+      <span>Get Route</span>
+    </button>
+  </div>
+
+  <div id="error-msg"></div>
+
+  <!-- Route Results -->
+  <div id="route-results">
+    <div class="results-header">
+      <div class="results-title">
+        <span>Best Route</span>
+        <span class="mode-badge" id="mode-badge"></span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card highlight">
+          <div class="stat-value" id="stat-distance">—</div>
+          <div class="stat-label">Distance</div>
+        </div>
+        <div class="stat-card highlight">
+          <div class="stat-value" id="stat-time">—</div>
+          <div class="stat-label">Walk time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-saved">—</div>
+          <div class="stat-label">Time saved</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-stops">—</div>
+          <div class="stat-label">Stops</div>
+        </div>
+      </div>
+
+      <!-- Score bars -->
+      <div class="score-row">
+        <div class="score-label">🛡️ Safety</div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" id="safety-bar" style="background:#2d6a4f"></div>
+        </div>
+        <div class="score-value" id="safety-val" style="color:#2d6a4f"></div>
+      </div>
+      <div class="score-row">
+        <div class="score-label">♿ Access</div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" id="access-bar" style="background:#1565c0"></div>
+        </div>
+        <div class="score-value" id="access-val" style="color:#1565c0"></div>
+      </div>
+    </div>
+
+    <div class="steps-section">
+      <div class="steps-title">Route Steps</div>
+      <div id="steps-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Map ──────────────────────────────────────────────────────────────── -->
+<div id="map"></div>
+
+<script>
+  // ── Config ────────────────────────────────────────────────────────────────
+  const MODE_COLORS = {
+    balanced:   '#4b2e83',
+    safe:       '#2d6a4f',
+    accessible: '#1565c0',
+    distance:   '#e65100',
+  };
+
+  const MODE_LABELS = {
+    balanced:   '⚖️ Balanced',
+    safe:       '🛡️ Safest',
+    accessible: '♿ Accessible',
+    distance:   '⚡ Shortest',
+  };
+
+  let currentMode = 'balanced';
+  let allNodes    = [];
+  let nodeMarkers = {};
+  let routeLayer  = null;
+  let endpointMarkers = [];
+
+  // ── Map init ──────────────────────────────────────────────────────────────
+  const map = L.map('map', { zoomControl: true }).setView([47.655, -122.308], 16);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 19,
+  }).addTo(map);
+
+  // ── Load nodes on start ───────────────────────────────────────────────────
+  async function loadNodes() {
+    try {
+      const res  = await fetch('/api/v1/nodes');
+      allNodes   = await res.json();
+      allNodes.sort((a, b) => a.name.localeCompare(b.name));
+
+      const fromSel = document.getElementById('from-select');
+      const toSel   = document.getElementById('to-select');
+
+      allNodes.forEach(n => {
+        [fromSel, toSel].forEach(sel => {
+          const opt = document.createElement('option');
+          opt.value = n.id;
+          opt.textContent = n.name;
+          sel.appendChild(opt);
+        });
+        addBuildingMarker(n);
+      });
+    } catch (e) {
+      showError('Could not load campus data. Is the server running?');
+    }
+  }
+
+  function addBuildingMarker(node) {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="
+        width:10px; height:10px; border-radius:50%;
+        background:#4b2e83; border:2px solid white;
+        box-shadow:0 1px 4px rgba(0,0,0,0.4);">
+      </div>`,
+      iconSize: [10, 10],
+      iconAnchor: [5, 5],
+    });
+
+    const marker = L.marker([node.latitude, node.longitude], { icon })
+      .addTo(map)
+      .bindPopup(`
+        <div class="popup-name">${node.name}</div>
+        <div class="popup-type">${node.type}</div>
+        ${node.accessible ? '<div class="popup-accessible">♿ Wheelchair accessible</div>' : ''}
+      `);
+
+    nodeMarkers[node.id] = marker;
+  }
+
+  // ── Mode selector ─────────────────────────────────────────────────────────
+  function setMode(btn) {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+  }
+
+  // ── Swap from/to ──────────────────────────────────────────────────────────
+  function swapLocations() {
+    const from = document.getElementById('from-select');
+    const to   = document.getElementById('to-select');
+    const tmp  = from.value;
+    from.value = to.value;
+    to.value   = tmp;
+  }
+
+  // ── Get route ─────────────────────────────────────────────────────────────
+  async function getRoute() {
+    const fromId = document.getElementById('from-select').value;
+    const toId   = document.getElementById('to-select').value;
+
+    hideError();
+
+    if (!fromId || !toId) {
+      showError('Please select both a start and destination building.');
+      return;
+    }
+    if (fromId === toId) {
+      showError('Start and destination must be different buildings.');
+      return;
+    }
+
+    const btn = document.getElementById('route-btn');
+    btn.classList.add('loading');
+    btn.querySelector('span').textContent = 'Finding route…';
+
+    try {
+      const res  = await fetch(`/api/v1/route?from=${fromId}&to=${toId}&mode=${currentMode}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Could not find a route.');
+        return;
+      }
+      if (!data.path || data.path.length === 0) {
+        showError('No route found between these buildings.');
+        return;
+      }
+
+      renderRoute(data);
+    } catch (e) {
+      showError('Network error. Is the server running?');
+    } finally {
+      btn.classList.remove('loading');
+      btn.querySelector('span').textContent = 'Get Route';
+    }
+  }
+
+  // ── Render route ──────────────────────────────────────────────────────────
+  function renderRoute(data) {
+    clearRouteLayer();
+    clearEndpointMarkers();
+
+    const color = MODE_COLORS[data.optimizationMode] || '#4b2e83';
+    const path  = data.path;
+
+    // Draw polyline
+    const latlngs = path.map(n => [n.latitude, n.longitude]);
+    routeLayer = L.polyline(latlngs, {
+      color,
+      weight: 5,
+      opacity: 0.85,
+      lineJoin: 'round',
+      lineCap: 'round',
+    }).addTo(map);
+
+    // Start marker (A)
+    endpointMarkers.push(
+      L.marker([path[0].latitude, path[0].longitude], {
+        icon: pinIcon('A', '#4b2e83'),
+        zIndexOffset: 1000,
+      }).addTo(map).bindPopup(`<b>Start:</b> ${path[0].name}`)
+    );
+
+    // End marker (B)
+    const last = path[path.length - 1];
+    endpointMarkers.push(
+      L.marker([last.latitude, last.longitude], {
+        icon: pinIcon('B', '#e53935'),
+        zIndexOffset: 1000,
+      }).addTo(map).bindPopup(`<b>Destination:</b> ${last.name}`)
+    );
+
+    map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
+
+    // Stats panel
+    const distM = data.totalDistanceMeters;
+    document.getElementById('stat-distance').textContent =
+      distM >= 1000 ? (distM / 1000).toFixed(1) + ' km' : Math.round(distM) + ' m';
+
+    const secs = data.estimatedWalkingTimeSeconds;
+    document.getElementById('stat-time').textContent = formatTime(secs);
+
+    const saved = data.timeSavedSeconds;
+    document.getElementById('stat-saved').textContent = saved > 0 ? formatTime(saved) : '—';
+
+    document.getElementById('stat-stops').textContent = path.length - 2 > 0
+      ? (path.length - 2) + ' stop' + (path.length - 2 > 1 ? 's' : '')
+      : 'Direct';
+
+    const safetyPct = Math.round(data.averageSafetyScore * 100);
+    const accessPct = Math.round(data.averageAccessibilityScore * 100);
+
+    document.getElementById('safety-bar').style.width  = safetyPct + '%';
+    document.getElementById('access-bar').style.width  = accessPct + '%';
+    document.getElementById('safety-val').textContent  = safetyPct + '%';
+    document.getElementById('access-val').textContent  = accessPct + '%';
+
+    const badge = document.getElementById('mode-badge');
+    badge.textContent = MODE_LABELS[data.optimizationMode] || data.optimizationMode;
+    badge.style.background = color + '22';
+    badge.style.color = color;
+
+    // Steps
+    renderSteps(path, color);
+
+    document.getElementById('route-results').style.display = 'flex';
+  }
+
+  function renderSteps(path, color) {
+    const container = document.getElementById('steps-list');
+    container.innerHTML = '';
+
+    path.forEach((node, i) => {
+      const isFirst = i === 0;
+      const isLast  = i === path.length - 1;
+      const distToNext = node.distanceToNextMeters;
+
+      const item = document.createElement('div');
+      item.className = 'step-item';
+      item.onclick = () => {
+        map.setView([node.latitude, node.longitude], 18);
+        nodeMarkers[node.id]?.openPopup();
+      };
+
+      let dotClass = 'mid';
+      if (isFirst) dotClass = 'start';
+      if (isLast)  dotClass = 'end';
+
+      let dotColor = isFirst ? '#4b2e83' : isLast ? '#e53935' : '#9e9e9e';
+
+      item.innerHTML = `
+        <div class="step-line-col">
+          <div class="step-dot ${dotClass}" style="${dotClass==='mid' ? '' : `background:${dotColor};box-shadow:0 0 0 1.5px ${dotColor}`}"></div>
+          ${!isLast ? `<div class="step-connector" style="background:${color}55;"></div>` : ''}
+        </div>
+        <div class="step-info">
+          <div class="step-name">${node.name}</div>
+          ${!isLast && distToNext > 0
+            ? `<div class="step-dist">↓ ${Math.round(distToNext)} m · ${Math.round(distToNext / 1.4 / 60)} min walk</div>`
+            : ''}
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function formatTime(secs) {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return m > 0 ? `${m} min` : `${s}s`;
+  }
+
+  function pinIcon(label, color) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="
+        width:28px; height:28px; border-radius:50% 50% 50% 0;
+        transform:rotate(-45deg);
+        background:${color}; border:2px solid white;
+        box-shadow:0 2px 8px rgba(0,0,0,0.35);
+        display:flex; align-items:center; justify-content:center;">
+        <span style="transform:rotate(45deg);font-size:11px;font-weight:700;color:white;">${label}</span>
+      </div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+      popupAnchor: [0, -28],
+    });
+  }
+
+  function clearRouteLayer() {
+    if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+  }
+
+  function clearEndpointMarkers() {
+    endpointMarkers.forEach(m => map.removeLayer(m));
+    endpointMarkers = [];
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'flex';
+  }
+
+  function hideError() {
+    document.getElementById('error-msg').style.display = 'none';
+  }
+
+  // ── Keyboard shortcut: Enter to get route ─────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') getRoute();
+  });
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  loadNodes();
+</script>
+</body>
+</html>

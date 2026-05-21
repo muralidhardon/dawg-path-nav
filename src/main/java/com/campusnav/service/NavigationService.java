@@ -75,13 +75,12 @@ public class NavigationService {
             steps.add(new RouteResponse.NodeStep(startNode.getId(), startNode.getName(),
                 startNode.getLatitude(), startNode.getLongitude(), first.getDistanceMeters()));
 
-            for (CampusEdge edge : edges) {
+            for (int i = 0; i < edges.size(); i++) {
+                CampusEdge edge = edges.get(i);
                 CampusNode toNode = graph.getNode(edge.getToId()).orElseThrow();
-                boolean isLast = edge.equals(edges.get(edges.size() - 1));
+                double distToNext = (i + 1 < edges.size()) ? edges.get(i + 1).getDistanceMeters() : 0;
                 steps.add(new RouteResponse.NodeStep(toNode.getId(), toNode.getName(),
-                    toNode.getLatitude(), toNode.getLongitude(),
-                    isLast ? 0 : 0 // distanceToNext filled below
-                ));
+                    toNode.getLatitude(), toNode.getLongitude(), distToNext));
                 totalDistance += edge.getDistanceMeters();
                 totalSafety += edge.getSafetyScore();
                 totalAccess += edge.getAccessibilityScore();
