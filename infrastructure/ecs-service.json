@@ -1,0 +1,28 @@
+{
+  "serviceName": "campus-nav-service",
+  "cluster": "campus-nav-cluster",
+  "taskDefinition": "campus-nav",
+  "desiredCount": 2,
+  "launchType": "FARGATE",
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": ["subnet-XXXXXXXX", "subnet-YYYYYYYY"],
+      "securityGroups": ["sg-XXXXXXXX"],
+      "assignPublicIp": "ENABLED"
+    }
+  },
+  "loadBalancers": [
+    {
+      "targetGroupArn": "arn:aws:elasticloadbalancing:us-west-2:ACCOUNT_ID:targetgroup/campus-nav-tg/XXXXXXXXXXXXXXXX",
+      "containerName": "campus-nav",
+      "containerPort": 8080
+    }
+  ],
+  "deploymentConfiguration": {
+    "minimumHealthyPercent": 50,
+    "maximumPercent": 200
+  },
+  "deploymentController": {
+    "type": "ECS"
+  }
+}

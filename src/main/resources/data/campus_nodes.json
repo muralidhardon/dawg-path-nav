@@ -1,0 +1,20 @@
+[
+  {"id": "hub",              "name": "Husky Union Building (HUB)",   "latitude": 47.6567, "longitude": -122.3049, "accessible": true,  "type": "BUILDING"},
+  {"id": "red_square",       "name": "Red Square",                   "latitude": 47.6561, "longitude": -122.3072, "accessible": true,  "type": "LANDMARK"},
+  {"id": "suzzallo",         "name": "Suzzallo Library",             "latitude": 47.6561, "longitude": -122.3083, "accessible": true,  "type": "BUILDING"},
+  {"id": "allen_library",    "name": "Allen Library",                "latitude": 47.6565, "longitude": -122.3081, "accessible": true,  "type": "BUILDING"},
+  {"id": "odegaard",         "name": "Odegaard Undergraduate Library","latitude": 47.6557, "longitude": -122.3083, "accessible": true,  "type": "BUILDING"},
+  {"id": "mary_gates",       "name": "Mary Gates Hall",              "latitude": 47.6572, "longitude": -122.3113, "accessible": true,  "type": "BUILDING"},
+  {"id": "sieg",             "name": "Sieg Hall",                    "latitude": 47.6576, "longitude": -122.3116, "accessible": false, "type": "BUILDING"},
+  {"id": "more_hall",        "name": "More Hall",                    "latitude": 47.6573, "longitude": -122.3107, "accessible": true,  "type": "BUILDING"},
+  {"id": "loew",             "name": "Loew Hall",                    "latitude": 47.6574, "longitude": -122.3098, "accessible": true,  "type": "BUILDING"},
+  {"id": "mueller",          "name": "Mueller Hall",                 "latitude": 47.6569, "longitude": -122.3088, "accessible": true,  "type": "BUILDING"},
+  {"id": "architecture",     "name": "Architecture Hall",            "latitude": 47.6570, "longitude": -122.3059, "accessible": false, "type": "BUILDING"},
+  {"id": "savery",           "name": "Savery Hall",                  "latitude": 47.6559, "longitude": -122.3068, "accessible": true,  "type": "BUILDING"},
+  {"id": "drumheller",       "name": "Drumheller Fountain",          "latitude": 47.6551, "longitude": -122.3080, "accessible": true,  "type": "LANDMARK"},
+  {"id": "health_sciences",  "name": "Health Sciences Building",     "latitude": 47.6510, "longitude": -122.3072, "accessible": true,  "type": "BUILDING"},
+  {"id": "paul_g_allen",     "name": "Paul G. Allen Center (CSE)",   "latitude": 47.6532, "longitude": -122.3077, "accessible": true,  "type": "BUILDING"},
+  {"id": "gates_hall",       "name": "Bill & Melinda Gates Hall",    "latitude": 47.6536, "longitude": -122.3069, "accessible": true,  "type": "BUILDING"},
+  {"id": "uw_bookstore",     "name": "University Bookstore",         "latitude": 47.6582, "longitude": -122.3062, "accessible": true,  "type": "BUILDING"},
+  {"id": "physics_astronomy","name": "Physics/Astronomy Building",   "latitude": 47.6554, "longitude": -122.3075, "accessible": true,  "type": "BUILDING"}
+]

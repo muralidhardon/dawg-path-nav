@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: campus-nav
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Campus Navigation API
+    version: 1.0.0
+    description: Multi-factor Dijkstra routing for campus pedestrian navigation
+
+logging:
+  level:
+    com.campusnav: INFO

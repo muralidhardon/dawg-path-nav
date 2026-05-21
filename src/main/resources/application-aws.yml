@@ -1,0 +1,15 @@
+spring:
+  config:
+    activate:
+      on-profile: aws
+
+aws:
+  region: ${AWS_REGION:us-west-2}
+  endpoint-override: ${AWS_ENDPOINT_OVERRIDE:#{null}}
+  dynamodb:
+    table:
+      nodes: campus-nav-nodes
+      edges: campus-nav-edges
+      environment: campus-nav-environment
+  s3:
+    bucket: ${S3_BUCKET:campus-nav-data}
